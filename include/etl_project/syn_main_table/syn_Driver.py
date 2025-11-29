@@ -1,3 +1,16 @@
+# 该脚本通过 “检查点文件” 实现增量加载（避免重复处理历史数据），
+# 利用 Spark 的并行处理能力高效读取数据库数据，并将数据加载到 BigQuery，
+# 适用于定期同步 PostgreSQL 中的业务数据（账户、交易、支付）到数据仓库进行分析。
+# 就是做了个简单的ETL:
+# (E)读取数据库数据：通过getPartitionRDBMSdata按分区列并行读取 PostgreSQL 数据，得到 DataFrame。
+# (T)添加加载时间戳：为数据添加load_dt（加载日期）和load_ts（加载时间戳）字段，用于追踪数据加载时间。
+# (L)写入 BigQuery：将处理后的 DataFrame 以 “追加” 模式写入 BigQuery 的目标表（如bank_raw.accounts_raw），临时文件存储在 GCS 桶中。
+
+
+# 这段代码是一个基于 Spark 的 ETL（抽取 - 转换 - 加载）脚本，主要功能是从 PostgreSQL 数据库增量或全量抽取数据，
+# 并加载到 BigQuery 数据仓库中，支持多个表（accounts、transactions、payments）的处理。
+
+
 from syn_CommonFunction import getPartitionRDBMSdata, get_min_max_db, get_sparksess
 from pyspark.sql.functions import max, current_timestamp, current_date
 from sys import argv
